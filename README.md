@@ -1,23 +1,28 @@
 # One Piece Mock Game
 
-An unofficial, fan-made 3D browser game prototype inspired by One Piece. Explore a stylized island as Luffy. This is a small prototype, not an official game.
-
-## Tech stack
-
-- HTML, CSS, and JavaScript
-- Three.js (WebGL), bundled locally with its license
-- Static files only: no backend, database, or build step
+An unofficial 3D browser game prototype inspired by One Piece. Explore Little Garden as Luffy, from the harbor to a grove inhabited by dinosaurs. Wildlife reacts to predators, and encounters use real-time combat.
 
 ## Run locally
 
-The game files will be added once the current prototype is ready. After that, run this from the repository root:
+Clone or download this repository, then run this from its root:
 
 ```sh
 python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
-Open http://127.0.0.1:8000 in a desktop browser with WebGL. Use **WASD** to move, **Shift** to sprint, **Space** to jump, and click the game to capture the mouse.
+Open [localhost:8000](http://127.0.0.1:8000) in a desktop browser with WebGL. Click the game to capture the mouse. Press Esc to release it.
 
-## Fan project
+| Input | Action |
+| --- | --- |
+| WASD / Shift / Space | Move / sprint / jump |
+| R / F | Climb / swing |
+| B / H / V | Dinosaur grove / harbor / map |
+| Left click / Q | Pistol / Barrage |
+| Right click / X | Guard / dodge |
+| Tab / P | Change target / pause |
 
-Not affiliated with or endorsed by the creators or rights holders of One Piece.
+## Tech stack
+
+HTML, CSS, and JavaScript with a local copy of Three.js. No package install, build step, or backend. Three.js is distributed under the [MIT License](LICENSE-three.txt).
+
+This is a fan project, not affiliated with or endorsed by the creators or rights holders of One Piece.

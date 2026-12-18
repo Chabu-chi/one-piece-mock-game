@@ -1,0 +1,72 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Grand Line • Little Garden</title><link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box;user-select:none}body{margin:0;overflow:hidden;color:#fff7dc;font:bold 15px Tahoma,system-ui,sans-serif;background:#73bdee}canvas{display:block;touch-action:none}
+#hud{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 58%,#180e293b)}[hidden]{display:none!important}
+#stats{position:absolute;top:4vh;left:3vw;display:flex;align-items:center;filter:drop-shadow(0 4px 2px #1c0f2066);transform:rotate(-2deg);transform-origin:top left}
+#portrait{width:97px;height:97px;z-index:1;border:4px solid #211929;border-radius:50%;background:#ffbe31;outline:3px solid #ffe5a4}
+.strip{background:#1b1927f5;margin-left:-29px;padding:7px 32px 11px 39px;clip-path:polygon(0 4%,96% 0,94% 9%,100% 7%,95% 41%,98% 39%,92% 78%,97% 76%,89% 98%,0 96%)}
+#heroName{font:bold italic 22px Georgia;letter-spacing:1px;margin-bottom:3px}
+small{font:bold 10px system-ui;letter-spacing:2px;color:#ffd46a}
+.line{display:flex;gap:6px;align-items:center;font:bold italic 13px Arial}
+.track{width:130px;transform:skew(-16deg);background:#464054;height:11px;box-shadow:0 0 0 1px #03040a;overflow:hidden}
+.track div{height:100%;transition:width .32s;background:linear-gradient(#9af071,#4ac36a)}
+#tp{background:linear-gradient(#ffe991,#ffb721)}
+#atlas,#turn{position:absolute;right:3vw;top:4vh;text-align:center;filter:drop-shadow(0 3px 2px #19172c70)}
+#compass{border:4px solid #271c25;border-radius:50%;outline:2px solid #ffe3a3;background:#245573;margin:auto}
+#zone,#prompt,#log{background:#1a1624ee;border-bottom:3px solid #ffd051;transform:skew(-7deg);padding:5px 18px;margin-top:-4px;position:relative}
+#turn{font:italic 900 23px Georgia;color:#ffc032;-webkit-text-stroke:1px #422222;text-shadow:2px 3px #241525}
+#turn strong{font-size:64px}
+button{font:inherit;font-weight:900;color:#fff7dc;border:0;cursor:pointer;pointer-events:auto;background:#1d1926ed;border-bottom:3px solid #c99754;padding:9px 18px;transform:skew(-6deg)}
+button:hover,button:focus-visible,#prompt{background:#ffd049;color:#251829;border-color:#261831}
+button:disabled{opacity:.46;cursor:default}
+#dock,#commands,#log,#banner{position:absolute;left:50%;transform:translateX(-50%);text-align:center;white-space:nowrap}
+#dock{bottom:3.7vh;display:flex;flex-direction:column;align-items:center;gap:18px}
+#prompt{font-size:17px;box-shadow:4px 4px #241626;padding:8px 28px}
+#prompt:hover{background:white}
+#help{font-size:13px;display:flex;gap:18px;padding:8px 18px;text-shadow:0 1px 2px #000;border-radius:30px;background:#191729bf}
+kbd{display:inline-block;font:900 12px system-ui;background:ivory;color:#282130;padding:1px 6px;border-radius:3px;margin-right:4px;text-shadow:none}
+#commands{bottom:4vh;filter:drop-shadow(0 3px 2px #20112270)}
+#actions{display:flex;gap:5px;margin:9px auto}
+#commands small{letter-spacing:0;font-size:13px;color:inherit}
+#log{top:5vh;border-color:#f44731;max-width:46vw;white-space:normal}
+#banner{top:35%;font:900 italic 68px Arial;color:#ffcc37;text-shadow:4px 5px #321929,-2px -2px #471d17;transform:translateX(-50%) rotate(-6deg)}
+#target{position:absolute;transform:translate(-50%,-100%);font-size:12px;padding:3px 9px;background:#281724e8;text-align:center;border-bottom:4px solid coral}
+#target:after{content:'';position:absolute;top:112%;left:44%;border:8px solid transparent;border-top-color:coral}
+#flash{position:absolute;inset:0;opacity:0;background:#ffe3a3}
+@media(max-width:900px){#stats{scale:.72}#atlas,#turn{scale:.78;transform-origin:top right}#commands,#dock{scale:.8;transform-origin:left bottom}#log{top:20vh;font-size:12px}}
+#hook.ready{color:#ffda63} #help{gap:13px} @media(max-width:680px){#help{max-width:107vw;white-space:normal;flex-wrap:wrap;justify-content:center;gap:5px 12px}}
+#reticle{position:absolute;width:22px;height:22px;transform:translate(-50%,-50%) rotate(45deg);border:2px solid #fff9c6;background:#fec63b42;box-shadow:0 0 0 1px #39281877,0 0 9px #ffad1c;border-radius:4px}
+#reticle:after{content:"";position:absolute;inset:5px;background:#ffdf51;border-radius:50%}
+#reticle.above{border-bottom:0;border-right:0;border-radius:2px;box-shadow:none;background:none}
+#climb.ready{color:#abff92} @media(min-width:980px){#dock{width:100%}#help{gap:10px;font-size:12px}} #help{flex-wrap:wrap;max-width:96vw;justify-content:center}
+#dock{bottom:2.2vh;gap:8px}
+#actions{margin:0;gap:4px;filter:drop-shadow(0 2px 4px #19172877)}
+#actions button{min-width:114px;padding:5px 12px;font:italic 800 15px system-ui}
+#actions small{letter-spacing:0;font-size:10px;color:#ffd271}
+#actions button:hover small,#actions button.blocking small{color:#3c2519}
+#actions .blocking{background:#a8e6ff;color:#14243b}
+#help{padding:6px 15px;font:600 12px system-ui}
+#log{font:800 15px system-ui;top:5vh}
+#log.danger{background:#a92317;color:white}
+#target{font:800 12px system-ui;white-space:nowrap;padding:4px 10px}
+#banner{font-size:clamp(32px,6vw,78px)}
+@media(max-width:700px){#actions button{min-width:0;padding:5px 8px}#help{font-size:10px}}
+</style>
+<div id="hud">
+<div id="stats"><svg id="portrait" viewBox="0 0 100 100">
+<g stroke="#251823" stroke-width="2.2" stroke-linejoin="round"><circle cx="50" cy="51" r="47" fill="#d93a29"/><path fill="#ecb641" d="M3 49Q-3 27 21 32Q29-8 64 11Q76 14 81 39Q108 45 94 58Z"/><path fill="#d72829" d="M21 33L24 23Q51 13 78 35L80 42Z"/><path fill="#171321" d="M11 42L23 30Q70 25 85 49L83 57L94 64L83 66L87 78L71 73L37 83L24 77L13 83L15 68L7 72L13 59L4 57Z"/><path fill="#ffb379" d="M25 53Q9 47 18 64L26 67Q42 98 62 89L81 66L76 47L60 40L54 55L49 42L39 52L42 38Z"/><path fill="#fffdf5" d="M31 51L49 59C44 71 30 62 31 51M73 52L59 59Q69 70 73 52M31 66Q55 73 73 66Q52 102 31 66Z"/><path fill="none" stroke-width="1.2" d="M38 74L68 74M63 64L71 65M65 62L64 66M69 63L68 67"/><path fill="#fbd365" d="M3 43Q26 16 93 46L97 53Q32 27 3 48Z"/></g><circle cx="41" cy="58" r="2.2"/><circle cx="65" cy="58" r="2.2"/></svg>
+<div class="strip"><div id="heroName">LUFFY <small> ★ 01</small></div>
+<div class="line">HP <div class="track"><div id="hp"></div></div><span id="hv"></span></div>
+<div class="line">TP <div class="track"><div id="tp"></div></div><span id="tv"></span></div></div></div>
+<div id="atlas"><canvas id="compass" width="126" height="126"></canvas><div id="zone"></div></div>
+<div id="log" hidden></div><div id="target" hidden></div><div id="banner" hidden></div>
+<div id="reticle" hidden></div>
+<div id="dock">
+<div id="actions">
+<button><kbd>1</kbd> Pistol<br><small>LMB · +20 TP</small></button>
+<button><kbd>2</kbd> Barrage<br><small>Q · −40 TP</small></button>
+<button><kbd>3</kbd> Guard<br><small>Hold C / RMB</small></button>
+<button><kbd>4</kbd> Dodge<br><small>X · Ready</small></button>
+</div>
+<div id="help"><span>WASD Move</span><span>Shift Sprint</span><span>Space Jump</span><span id="climb">R Climb</span><span id="hook">F Swing</span><span>Tab Target</span><span>B Grove</span><span>H Harbor</span><span>P Pause</span><span>V Map</span></div></div><div id="flash"></div>
+</div><script src="three.min.js"></script><script src="character.js"></script><script src="follow.js"></script><script src="models.js"></script><script src="scenery.js"></script><script src="harbor.js"></script><script src="anatomy.js"></script><script src="wildlife.js"></script><script src="motion.js"></script><script src="dinosaurs.js"></script><script src="ecology.js"></script><script src="battle.js"></script><script src="island.js"></script></html>
