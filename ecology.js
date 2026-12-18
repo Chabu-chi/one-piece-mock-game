@@ -143,37 +143,36 @@ function ecology(guards,playerHit,impact){
     a.root.rotation.y=a.angle
   }
   function kill(a){
-    a.cooldown=a.domestic?26:42;a.root.visible=false;a.target=a.threat=null;
+    a.cooldown=a.domestic?26:42;
+    a.fall=a.domestic?0:.66;a.root.visible=!!a.fall;a.target=a.threat=null;
     a.wind=a.anger=a.recover=0;
     if(a.warn)a.warn.visible=false;
     if(a.guard)a.barrier.r=-1
   }
-  function hit(a,n){
+  function hit(a,n,heavy){
     if(a.cooldown>0)return;
     a.hp=max(0,a.hp-n);a.anger=8;a.target=hero;a.threat=null;a.feeding=0;
-    a.flinch=.18;
+    a.flinch=heavy?.38:.21;
+    a.stagger=heavy?1:.43;
+    a.recoil=a.root.position.clone().sub(p);a.recoil.y=0;
+    a.recoil.normalize().multiplyScalar((heavy?5.3:1.26)/sqrt(a.info.size));
+    if(heavy){
+      a.wind=0;a.recover=.48;a.retry=.94;a.warn.visible=false;
+      a.root.rotation.y=a.angle
+    }
     if(!a.hp)kill(a)
   }
   function strike(a,dt){
     a.wind=max(0,a.wind-dt);
     const u=1-a.wind/a.attackTime;
     a.warn.material.opacity=.44+.53*u;
-    a.body.rotation.x=-.19*sin(u*PI)+.29*u**5;
+    creaturePose(a,u);
     if(a.type!==2&&a.type!==5){
       const l=clamp((u-.52)/.48,0,1),to=a.attackFrom.clone().addScaledVector(a.lunge,l*l*(3-2*l));
       if(reachable(a,to.x,to.z)){
         a.root.position.set(to.x,height(to.x,to.z)+.016,to.z);
         if(a.guard){a.barrier.x=to.x;a.barrier.z=to.z}
       }
-    }
-    if(a.guard)a.arms[0].rotation.x=1.27+sin(u*PI);
-    else{
-      a.jaw.rotation.x=-.8*sin(u*PI);
-      a.head.rotation.x=-.41*u;
-      if(a.type===2)a.root.rotation.y=a.angle+u*PI*2;
-      if(a.type===6)a.body.position.y+=sin(u*PI)*.68;
-      if(a.type===0||a.type===1)a.body.position.y+=sin(PI*u)*.36;
-      if(a.type===5)a.body.rotation.x=-.46*sin(PI*u)+.19*u**4
     }
     if(a.wind>0)return;
     a.warn.visible=false;a.recover=.54;a.retry=a.guard?1.86:2.33;
@@ -190,8 +189,16 @@ function ecology(guards,playerHit,impact){
     for(let a of actors){
       if(a.cooldown>0){
         a.cooldown=max(0,a.cooldown-dt);
+        if(a.fall>0){
+          a.fall=max(0,a.fall-dt);
+          const t=1-a.fall/.66;
+          a.root.rotation.z=1.31*ramp(t,.08,.86);
+          a.root.rotation.x=-.32*sin(t*PI);
+          a.root.position.y=height(a.root.position.x,a.root.position.z)-a.info.size*.7*ramp(t,.54,1);
+          a.root.visible=a.fall>0
+        }
         if(!a.cooldown){
-          a.root.position.copy(a.home);a.hp=a.info.hp;a.stamina=9;a.feeding=0;a.retry=1;a.pace=0;
+          a.root.position.copy(a.home);a.root.rotation.set(0,a.angle,0);a.hp=a.info.hp;a.stamina=9;a.feeding=0;a.retry=1;a.pace=0;
           if(a.guard)Object.assign(a.barrier,{x:a.home.x,z:a.home.z,r:.61})
         }else continue
       }
@@ -216,8 +223,20 @@ function ecology(guards,playerHit,impact){
       }
       if(a.wind>0)strike(a,dt);
       else if(!a.domestic){
-        a.flinch=max(0,(a.flinch||0)-dt);
-        a.body.rotation.x=a.flinch?-.89*a.flinch:a.recover*.45
+        a.body.rotation.set(0,0,0);
+        if(a.recover>0)creaturePose(a,1+.55*(1-a.recover/.54))
+      }
+      if(a.flinch>0){
+        a.flinch=max(0,a.flinch-dt);
+        const q=a.root.position,x=q.x+a.recoil.x*dt,z=q.z+a.recoil.z*dt;
+        if(reachable(a,x,z)){
+          q.set(x,height(x,z)+.016,z);
+          if(a.guard){a.barrier.x=x;a.barrier.z=z}
+        }
+        a.recoil.multiplyScalar(exp(-6*dt));
+        let kick=sin(PI*a.flinch/(a.stagger===1?.38:.21))*a.stagger;
+        a.body.rotation.x-=.29*kick;
+        if(!a.guard){a.head.rotation.x+=.52*kick;a.jaw.rotation.x-=.24*kick}
       }
     }
   }

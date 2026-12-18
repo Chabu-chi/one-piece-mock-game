@@ -165,7 +165,7 @@ addEventListener('keydown',e=>{
 });
 let prev=0;
 function frame(ms){
- let dt=min(.16,(ms-prev)/1000);prev=ms;
+ let dt=battle.clock(min(.16,(ms-prev)/1000));prev=ms;
  if(overview){camera.position.set(144,247,349);camera.lookAt(0,10,0)}
  else if(!battle.active){let remaining=dt;while(remaining>0){let t=min(remaining,1/120);step(t);remaining-=t}}
  gust.update(dt);if(!overview)battle.tick(dt);dinos.shadows();travel.hud();costume(elapsed);sky.position.copy(camera.position);sky.visible=!overview;

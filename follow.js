@@ -56,7 +56,20 @@ function chaseCamera(){
   document.addEventListener('mousemove',e=>{if(mouseMode||locked()||held)rotate(e.movementX,e.movementY)});
   canvas.onpointermove=e=>{if(e.pointerType!=='mouse'&&held)rotate(e.movementX,e.movementY)};
   canvas.onwheel=e=>{if(!battle.active)zoom=clamp(zoom+e.deltaY*.006,2.15,10)};
+  let combatMix=0,focusLift=0;
   function direction(dt,x,z){
+    const foe=battle.tracking;
+    combatMix+=((foe?1:0)-combatMix)*(1-exp(-dt*7));
+    if(foe){
+      const q=foe.root.position;
+      look=atan2(p.x-q.x,p.z-q.z);
+      yaw+=wrap(look-yaw)*(1-exp(-dt*10));
+      heading=yaw;active=false;
+      const h=(foe.guard?2.27:foe.info.size*1.28)+q.y-p.y;
+      focusLift+=(clamp((h-1.22)*.42,-.25,1.32)-focusLift)*(1-exp(-dt*6));
+      pitch+=(.19-pitch)*(1-exp(-dt*6));
+      return new V(x*cos(yaw)+z*sin(yaw),0,z*cos(yaw)-x*sin(yaw)).normalize()
+    }
     let moving=!!(x||z),manual=held||elapsed-mouseTime<.95;
     if(!active||manual||(z<0&&prevZ>=0&&prevX!==0&&abs(wrap(yaw-heading))>.6))heading=yaw;
     prevX=x;prevZ=z;
@@ -72,13 +85,13 @@ function chaseCamera(){
   }
   function follow(dt,fast,air,hang){
     const s=sin(yaw),c=cos(yaw);
-    let target=p.clone().addScaledVector(velocity,.064);target.y+=1.225+hang*.29;
+    let target=p.clone().addScaledVector(velocity,.064);target.y+=1.225+hang*.29+combatMix*focusLift;
     if(target.distanceToSquared(origin)>100)origin.copy(target);
     origin.x+=(target.x-origin.x)*(1-exp(-dt*15));origin.z+=(target.z-origin.z)*(1-exp(-dt*15));
     origin.y+=(target.y-origin.y)*(1-exp(-dt*(air>.25?10:7)));
-    let angle=pitch+air*max(0,.135-pitch),wanted=zoom+fast*.81+hang*1.25;
+    let angle=pitch+air*max(0,.135-pitch),wanted=zoom+fast*.81+hang*1.25+combatMix*(.6+max(0,focusLift)*1.48);
     let axis=new V(s*cos(angle),sin(angle),c*cos(angle));
-    let offset=.62*min(1,camera.aspect*.78)*(1-.65*hang);
+    let offset=(.62+combatMix*.63)*min(1,camera.aspect*.78)*(1-.65*hang);
     let focus=origin.clone().add(new V(c*offset,0,-s*offset));
     for(let o of solid){
       let dx=o.x-focus.x,dz=o.z-focus.z,d=dx*s+dz*c,w=abs(dx*c-dz*s),r=o.r+.22;
@@ -88,6 +101,8 @@ function chaseCamera(){
     reach=min(wanted,reach+(wanted-reach)*(1-exp(-dt*7)));
     camera.position.copy(focus).addScaledVector(axis,reach);
     camera.position.y=max(camera.position.y,height(camera.position.x,camera.position.z)+.31);
+    focus.x-=c*.84*combatMix;focus.z+=s*.84*combatMix;
+    focus.y+=.47*combatMix;
     camera.lookAt(focus)
   }
   return {direction,follow,clear}

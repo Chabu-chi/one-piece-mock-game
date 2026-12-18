@@ -17,8 +17,9 @@ Open [localhost:8000](http://127.0.0.1:8000) in a desktop browser with WebGL. Cl
 | WASD / Shift / Space | Move / sprint / jump |
 | R / F | Climb / swing |
 | B / H / V | Dinosaur grove / harbor / map |
-| Left click / Q | Pistol / Barrage |
+| Hold left click / Q | Three-hit combo / five-hit barrage |
 | Right click / X | Guard / dodge |
+| L / middle click | Toggle target lock |
 | Tab / P | Change target / pause |
 
 ## Tech stack

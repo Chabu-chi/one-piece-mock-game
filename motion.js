@@ -253,7 +253,7 @@ function traversal(){
     candidate=climb?null:hang||aim();
     tag.textContent=hang?'Release F to launch':candidate?'Hold F to swing':'F Swing';
     tag.classList.toggle('ready',!!candidate);
-    if(candidate&&!hang){
+    if(candidate&&!hang&&!battle.tracking){
       camera.updateMatrixWorld();
       let projected=candidate.clone().project(camera);
       if(projected.z<1&&abs(projected.x)<1){

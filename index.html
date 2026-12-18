@@ -51,6 +51,15 @@ kbd{display:inline-block;font:900 12px system-ui;background:ivory;color:#282130;
 #target{font:800 12px system-ui;white-space:nowrap;padding:4px 10px}
 #banner{font-size:clamp(32px,6vw,78px)}
 @media(max-width:700px){#actions button{min-width:0;padding:5px 8px}#help{font-size:10px}}
+#lockMode.on{color:#ffdf61}
+#target.tracking{border-color:#ffdf61;background:#27182a}
+#lockMark{position:absolute;transform:translate(-50%,-50%);width:36px;height:36px;border-radius:50%;background:radial-gradient(circle,#fff 2px,transparent 3px);filter:drop-shadow(0 1px 2px #371821)}
+#lockMark:before{content:"";position:absolute;inset:2px;border-radius:50%;border:3px solid #ffd750;border-top-color:transparent;border-bottom-color:transparent}
+#combo{position:absolute;right:5vw;top:36%;font:italic 1000 23px system-ui;color:#ffce33;transform:rotate(-8deg);text-shadow:2px 3px #281523,-1px -2px #281523;text-align:right}
+#combo b{font:italic 1000 54px Arial;color:white}
+#combo small{display:block;color:#ffe5ac;text-transform:uppercase;background:#251d28ed;padding:4px 9px;border-right:4px solid #ff653e;font-size:12px}
+.hitText{position:absolute;transform:translate(-50%,-50%) rotate(-9deg);font:italic 1000 34px Arial;color:white;-webkit-text-stroke:1px #542c18;text-shadow:2px 3px #23121d}
+.hitText.critical{font-size:49px;color:#ffcc2e}
 </style>
 <div id="hud">
 <div id="stats"><svg id="portrait" viewBox="0 0 100 100">
@@ -59,14 +68,14 @@ kbd{display:inline-block;font:900 12px system-ui;background:ivory;color:#282130;
 <div class="line">HP <div class="track"><div id="hp"></div></div><span id="hv"></span></div>
 <div class="line">TP <div class="track"><div id="tp"></div></div><span id="tv"></span></div></div></div>
 <div id="atlas"><canvas id="compass" width="126" height="126"></canvas><div id="zone"></div></div>
-<div id="log" hidden></div><div id="target" hidden></div><div id="banner" hidden></div>
+<div id="combo" hidden></div><div id="lockMark" hidden></div><div id="log" hidden></div><div id="target" hidden></div><div id="banner" hidden></div>
 <div id="reticle" hidden></div>
 <div id="dock">
 <div id="actions">
-<button><kbd>1</kbd> Pistol<br><small>LMB · +20 TP</small></button>
+<button><kbd>1</kbd> Combo<br><small>LMB · +20 TP</small></button>
 <button><kbd>2</kbd> Barrage<br><small>Q · −40 TP</small></button>
 <button><kbd>3</kbd> Guard<br><small>Hold C / RMB</small></button>
 <button><kbd>4</kbd> Dodge<br><small>X · Ready</small></button>
 </div>
-<div id="help"><span>WASD Move</span><span>Shift Sprint</span><span>Space Jump</span><span id="climb">R Climb</span><span id="hook">F Swing</span><span>Tab Target</span><span>B Grove</span><span>H Harbor</span><span>P Pause</span><span>V Map</span></div></div><div id="flash"></div>
-</div><script src="three.min.js"></script><script src="character.js"></script><script src="follow.js"></script><script src="models.js"></script><script src="scenery.js"></script><script src="harbor.js"></script><script src="anatomy.js"></script><script src="wildlife.js"></script><script src="motion.js"></script><script src="dinosaurs.js"></script><script src="ecology.js"></script><script src="battle.js"></script><script src="island.js"></script></html>
+<div id="help"><span>WASD Move</span><span>Shift Sprint</span><span>Space Jump</span><span id="climb">R Climb</span><span id="hook">F Swing</span><span id="lockMode">L Lock on</span><span>Tab Target</span><span>B Grove</span><span>H Harbor</span><span>P Pause</span><span>V Map</span></div></div><div id="flash"></div>
+</div><script src="three.min.js"></script><script src="character.js"></script><script src="follow.js"></script><script src="models.js"></script><script src="scenery.js"></script><script src="harbor.js"></script><script src="anatomy.js"></script><script src="wildlife.js"></script><script src="motion.js"></script><script src="dinosaurs.js"></script><script src="ecology.js"></script><script src="combat.js"></script><script src="battle.js"></script><script src="island.js"></script></html>
