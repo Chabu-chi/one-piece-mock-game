@@ -18,6 +18,7 @@ function rigArm(arm,k,skin,red,form,oval,line){
   return {elbow,fist}
 }
 function rubberPower(){
+  const giant=giantGlove();
   const down=new V(0,-1,0),unitY=new V(0,1,0);
   const casts=hero.arms.map((arm,i)=>{
     const mesh=new T.Mesh(new T.CylinderGeometry(.045,.034,1,18),new T.MeshStandardMaterial({color:0xffb07b,roughness:.67}));
@@ -25,12 +26,14 @@ function rubberPower(){
     return {arm,mesh,...hero.lower[i]}
   });
   function relax(){
+    giant.visible=false;
     for(let {mesh,elbow,fist} of casts){
+      fist.visible=true;
       mesh.visible=false;elbow.visible=true;
       if(fist.parent!==elbow){elbow.add(fist);fist.position.set(0,-.283,0);fist.rotation.set(0,0,0);fist.scale.setScalar(1)}
     }
   }
-  function reach(i,goal,fraction,force=1){
+  function reach(i,goal,fraction,force=1,girth=1){
     let {arm,mesh,elbow,fist}=casts[i];
     let a=arm.getWorldPosition(new V()),delta=goal.clone().sub(a),length=max(.64,delta.length());
     let dir=delta.normalize(),b=a.clone().addScaledVector(dir,.595+(length-.595)*fraction);
@@ -38,9 +41,14 @@ function rubberPower(){
     arm.quaternion.setFromUnitVectors(down,local);
     let start=elbow.getWorldPosition(new V());
     mesh.visible=true;elbow.visible=false;scene.add(fist);
-    mesh.position.lerpVectors(start,b,.5);mesh.scale.set(1, start.distanceTo(b)+.025,1);
+    mesh.position.lerpVectors(start,b,.5);mesh.scale.set(girth,start.distanceTo(b)+.025,girth);
     mesh.quaternion.setFromUnitVectors(unitY,b.clone().sub(start).normalize());
-    fist.position.copy(b);fist.quaternion.setFromUnitVectors(down,dir);fist.scale.setScalar(force)
+    fist.position.copy(b);fist.quaternion.setFromUnitVectors(down,dir);fist.scale.setScalar(force);
+    if(girth>1.01){
+      giant.visible=true;fist.visible=false;giant.position.copy(b);
+      giant.quaternion.copy(fist.quaternion);giant.rotateY(.59);
+      giant.scale.setScalar(force);
+    }
   }
   return {reach,relax}
 }
@@ -121,6 +129,11 @@ function traversal(){
   });
   addEventListener('keyup',e=>{if(e.code==='KeyF'){wasHeld=false;release(true)}});
   addEventListener('blur',()=>{wasHeld=false;release(false)});
+  function launch(goal){
+    hang=null;perch=null;candidate=null;retract=0;wasHeld=false;buffer=grace=0;air=true;
+    vy=clamp(5.5+(goal.y-p.y-1)*.72,3,10.9);
+    velocity.multiplyScalar(.28);power.relax()
+  }
   function move(dt,wish){
     if(climb){pullUp(dt);return}
     land=max(0,land-dt*4.8);grace=air?max(0,grace-dt):.1;
@@ -135,6 +148,8 @@ function traversal(){
       velocity.clampLength(0,21);
       vy+=(axis.y*pull-19)*dt;
       if(age>2.15||dist>36)release(true)
+    }else if(battle.pulling){
+      air=true;vy=battle.pull(dt,vy);
     }else if(air){
       vy-=23*dt;
       if(wish.lengthSq())velocity.lerp(wish,1-exp(-dt*(velocity.length()>10?1.15:3.85)))
@@ -264,7 +279,7 @@ function traversal(){
     }
     if(!wasHeld&&hang)release(true)
   }
-  return {move,pose,reset,hud,get airborne(){return air},get attached(){return !!hang||!!climb},get perched(){return !!perch}}
+  return {move,pose,reset,hud,launch,get climbing(){return !!climb},get swinging(){return !!hang},get jumping(){return air||buffer>0},get airborne(){return air},get attached(){return !!hang||!!climb},get perched(){return !!perch}}
 }
 function detailHero(actor){
   let mat=actor.head.children.find(m=>m.isMesh).material;

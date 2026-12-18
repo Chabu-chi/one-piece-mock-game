@@ -5,7 +5,54 @@ function encounter(){
   let world,locked=null,attack=null,paused=false,down=0,hp=240,tp=40,guarding=false;
   let cooldown=0,dash=0,rollTime=0,grace=0,quiet=0,shake=0,notice=0,view=0;
   const rollDir=new V();
-  const effects=impactPool();
+  const effects=impactPool(),fx=gearEffects();
+  let jet=0,pump=0,jetWait=0,giantWait=0,slingWait=0;
+  function gearTwo(){
+    if(paused||overview||down||jetWait||travel.attached||attack||dash)return;
+    jet=10.46;pump=.46;jetWait=17;
+    message('GEAR 2  •  Jet speed',1.15)
+  }
+  function special(kind){
+    if(paused||overview||down||dash||attack||travel.climbing||pump||cooldown>.15)return;
+    if(kind==='sling'&&slingWait||kind==='giant'&&giantWait)return;
+    if(kind==='giant'&&travel.swinging)return;
+    const move=gearMoves[kind], extended=kind==='sling';
+    let foe=focus();
+    if(extended&&(!foe||foe.guard)){
+      let best=Infinity;
+      for(const a of world.enemies){
+        if(a.guard||a.cooldown)continue;
+        const d=a.root.position.clone().sub(p),len=d.length();
+        const rank=len+11*(d.x*sin(yaw)+d.z*cos(yaw))/max(len,1);
+        if(len<23&&rank<best&&world.clear(p,a.root.position)){foe=a;best=rank}
+      }
+    }
+    if(!foe||foe.cooldown||!world.clear(p,foe.root.position)||p.distanceTo(foe.root.position)>(extended?23:13+foe.radius)){
+      message('Move closer to a clear target',.72);return
+    }
+    if(extended){
+      travel.launch(contactPoint(foe));slingWait=3.25;locked=foe;tracking=true;obscured=0
+    }
+    if(kind==='giant')giantWait=7;
+    if(lastFoe!==foe||!chainTime)combo=0;
+    let approach=foe.root.position.clone().sub(p);approach.y=0;approach.normalize();
+    attack={foe,t:0,hits:0,count:1,length:move.duration,move,special:true,approach};
+    buffer=0;stance=1;lastFoe=foe;nextMove=0;quiet=0;
+    cooldown=move.duration+(extended?.14:.27);
+    message(move.name,.54)
+  }
+  function pull(dt,vy){
+    const b=attack,t=b.t/b.length,goal=contactPoint(b.foe),q=b.foe.root.position;
+    const reach=b.foe.guard?1.94:max(2.1,b.foe.info.size*1.86+.92);
+    const destination=q.clone().addScaledVector(b.approach,-reach);
+    destination.x-=b.approach.z*1.02;destination.z+=b.approach.x*1.02;
+    const dy=goal.y-p.y,axis=destination.sub(p);axis.y=0;
+    const drive=ramp(t,.018,.127)*(1-ramp(t,.39,.515));
+    velocity.lerp(axis.multiplyScalar(drive/max(.079,(.438-t)*b.length)).clampLength(0,40),1-exp(-dt*21));
+    if(t<.17)return vy-dt*8;
+    const target=clamp((dy-1.04)/max(.118,(.48-t)*b.length),-15,11);
+    return vy+(target-vy)*(1-exp(-dt*12))
+  }
   let tracking=false,obscured=0,freeze=0,rumble=0,combo=0,chainTime=0,nextMove=0,buffer=0,queued=false,lastFoe=null,stance=0;
   let warning=false;
   function unlock(){
@@ -46,11 +93,11 @@ function encounter(){
     return locked||options()[0]
   }
   function cancel(){
-    if(attack)power.relax();
+    fx.clear();if(attack)power.relax();
     attack=null;dash=0;guarding=false;buffer=0;nextMove=combo=chainTime=0;stance=0;freeze=0;unlock()
   }
   function arrive(forest){
-    cancel();travel.reset();overview=false;resetView();
+    cancel();pump=0;travel.reset();overview=false;resetView();
     p.set(...(forest?[56,3,56]:[-58,3.02,66]));
     yaw=0;pitch=forest?.115:.04;velocity.set(0,0,0);keys={};chase.clear();locked=null;grace=1.5;
     hero.root.rotation.y=0;mapMode(false)
@@ -62,25 +109,28 @@ function encounter(){
     if(guarding)tp=min(100,tp+10);
     hit(p,1.13);message((guarding?'Blocked • ':'')+a.info.name+'  −'+loss+' HP',.85);
     if(!hp){
-      ui('flash').style.opacity=0;cancel();down=2.6;chase.clear();keys={};ui('banner').textContent='KNOCKED OUT';
+      ui('flash').style.opacity=0;jet=pump=0;cancel();down=2.6;chase.clear();keys={};ui('banner').textContent='KNOCKED OUT';
       message('Recovering at Sunset Harbor…',2.6)
     }
   }
   function strike(barrage,manual=true){
-    if(overview||paused||down||dash||travel.attached)return;
+    if(overview||paused||down||dash||travel.climbing||pump)return;
+    if(travel.swinging){special('sling');return}
     if(attack||cooldown>0){
       if(manual){buffer=.36;queued=barrage}
       return
     }
+    if(travel.jumping&&!barrage){special('dive');return}
     let foe=focus();
     if(!foe||!reachable(foe)){message('No enemy in reach',.65);return}
     if(barrage&&tp<40){message('Barrage needs 40 TP');return}
     if(barrage)tp-=40;
     if(foe!==lastFoe||!chainTime){nextMove=combo=0}
-    const move=combos[barrage?3:nextMove];
-    attack={foe,t:0,hits:0,count:move.hits||1,length:move.duration,move};
+    const base=combos[barrage?3:nextMove];
+    const move=jet?{...base,name:'Jet '+base.name,duration:base.duration*.69,damage:Math.round(base.damage*1.28),jet:true}:base;
+    attack={foe,t:0,hits:0,stage:nextMove,count:move.hits||1,length:move.duration,move};
     buffer=0;lastFoe=foe;stance=1;
-    cooldown=move.duration+(barrage?.5:move.heavy?.31:.02);quiet=0
+    cooldown=move.duration+(jet?.015:barrage?.5:move.heavy?.31:.02);quiet=0
   }
   function evade(){
     if(overview||paused||down||rollTime>0||travel.airborne)return;
@@ -110,6 +160,9 @@ function encounter(){
     if(e.code==='KeyH'||e.code==='KeyB'){arrive(e.code==='KeyB');return}
     if(overview)return;
     if(e.code==='KeyL')toggle();
+    if(e.code==='KeyG'||e.code==='Digit5')gearTwo();
+    if(e.code==='KeyT'||e.code==='Digit6')special('giant');
+    if(e.code==='KeyZ'||e.code==='Digit7')special('sling');
     if(e.code==='Tab'){
       const list=options(),i=list.indexOf(focus());
       locked=list.length?list[(i+1)%list.length]:null;if(!locked)unlock();obscured=0
@@ -119,7 +172,7 @@ function encounter(){
     if(e.code==='Digit4'||e.code==='KeyX')evade()
   });
   const bind=(i,fn)=>actions[i].onpointerdown=e=>{e.preventDefault();fn()};
-  bind(0,()=>strike(false));bind(1,()=>strike(true));bind(2,()=>{keys.Digit3=1});bind(3,evade);
+  bind(0,()=>strike(false));bind(1,()=>strike(true));bind(2,()=>{keys.Digit3=1});bind(3,evade);bind(4,gearTwo);bind(5,()=>special('giant'));bind(6,()=>special('sling'));
   addEventListener('pointerup',()=>{keys.MouseGuard=0;keys.MousePunch=0;if(!physicalGuard)keys.Digit3=0});
   let physicalGuard=false;
   addEventListener('keydown',e=>{if(e.code==='Digit3')physicalGuard=true});
@@ -133,12 +186,15 @@ function encounter(){
   });
   function steer(dt,wish){
     if(dash>0)wish.copy(rollDir);
-    else if(guarding)wish.multiplyScalar(.37)
+    else if(pump)wish.multiplyScalar(.12);
+    else if(attack?.move.giant)wish.multiplyScalar(.22);
+    else if(guarding)wish.multiplyScalar(.37);
+    else if(jet)wish.multiplyScalar(1.44)
   }
   function swing(dt){
     const b=attack;
     if(!b)return;
-    if(b.foe.cooldown||travel.attached){cancel();return}
+    if((b.foe.cooldown&&!b.hits)||travel.attached){cancel();return}
     let a=b.foe,progress=min(b.count,(b.t+dt)/b.length*b.count);
     const crossing=b.hits<b.count&&progress>=b.hits+.48;
     if(crossing)progress=b.hits+.49;
@@ -146,23 +202,32 @@ function encounter(){
     const index=min(b.count-1,Math.floor(progress)),u=progress-index;
     power.relax();
     let point=contactPoint(a);
-    punchPose(b,u,index,point);
+    if(b.special)specialPose(b,u,point,fx);
+    else{
+      punchPose(b,u,index,point);
+      if(b.move.jet)fx.pressure(hero.arms[index%2].getWorldPosition(new V()),point,sin(PI*u),.59)
+    }
     if(crossing){
       b.hits++;
-      if(reachable(a)){
+      if(reachable(a)&&(!b.move.sling||p.distanceTo(a.root.position)<7+a.radius)){
         const heavy=b.move.heavy||b.count>1&&b.hits===b.count;
         let loss=min(Math.ceil(a.hp),b.move.damage+(heavy&&b.count>1?20:0));
         world.hit(a,loss,heavy);
+        if(b.special){
+          fx.blast(point,b.move.giant);
+          a.recoil.multiplyScalar(b.move.giant?2.55:1.36);
+          if(b.move.sling)velocity.copy(b.approach).multiplyScalar(-3.2)
+        }
         effects.spawn(point,loss,heavy);
         combo++;chainTime=1.27;stance=1;
-        nextMove=b.count>1?0:(combos.indexOf(b.move)+1)%3;
+        nextMove=b.special||b.count>1?0:(b.stage+1)%3;
         if(b.count===1)tp=min(100,tp+20);
         ui('combo').innerHTML='<b>'+combo+'</b> HIT'+(combo===1?'':'S')+'<small>'+b.move.name+'</small>';
-        freeze=heavy?.064:.028;rumble=heavy?.19:.082;
+        freeze=b.move.giant?.116:heavy?.064:b.move.jet?.015:.028;rumble=b.move.giant?.31:heavy?.19:.082;
         if(!a.hp){message(a.info.name+' defeated',1.7);unlock();nextMove=0}
       }else{combo=nextMove=0;chainTime=0}
     }
-    if(progress>=b.count||!a.hp){
+    if(progress>=b.count||(!a.hp&&!b.special)){
       power.relax();attack=null;
       if(!a.hp)cooldown=.18
     }
@@ -197,7 +262,13 @@ function encounter(){
       ui('target').style.top=(rear?68:clamp((1-mark.y)*50,21,69))+'%';
     }
     actions[0].disabled=!!down;actions[1].disabled=tp<40||!!down;
-    actions[0].querySelector('small').textContent=chainTime>0&&nextMove?combos[nextMove].name:'LMB · +20 TP';
+    const timers=[jet||jetWait,giantWait,slingWait];
+    actions.slice(4).forEach((el,i)=>{
+      el.querySelector('small').textContent=timers[i]?(i===0&&jet?'Active ':'')+timers[i].toFixed(1)+'s':['Jet speed','Giant fist','Pull & hit'][i];
+      el.disabled=timers[i]>0
+    });
+    actions[4].classList.toggle('jet',!!jet);
+    actions[0].querySelector('small').textContent=travel.swinging?'Sling strike':travel.jumping?'Sky hammer':chainTime>0&&nextMove?combos[nextMove].name:'LMB · +20 TP';
     actions[2].classList.toggle('blocking',guarding);
     actions[3].disabled=rollTime>0;
     actions[3].querySelector('small').textContent=rollTime>0?rollTime.toFixed(1)+' s':'X · Ready'
@@ -213,6 +284,7 @@ function encounter(){
       obscured=world.clear(p,locked.root.position)?0:obscured+dt;
       if(locked.cooldown||obscured>.62||p.distanceTo(locked.root.position)>19+locked.radius||travel.attached)unlock()
     }
+    pump=max(0,pump-dt);jet=max(0,jet-dt);jetWait=max(0,jetWait-dt);giantWait=max(0,giantWait-dt);slingWait=max(0,slingWait-dt);
     notice=max(0,notice-dt);chainTime=max(0,chainTime-dt);stance=max(0,stance-dt);
     if(!chainTime&&!attack)nextMove=combo=0;
     cooldown=max(0,cooldown-dt);rollTime=max(0,rollTime-dt);dash=max(0,dash-dt);
@@ -234,7 +306,7 @@ function encounter(){
     let left=dt;
     while(left>0&&!down){const step=min(1/30,left);world.tick(step);left-=step}
     if(quiet>7&&hp>0)hp=min(240,hp+dt*12);
-    swing(dt);burst-=dt;shake=max(0,shake-dt);
+    fx.clear();fx.tick(dt,jet,pump);swing(dt);burst-=dt;shake=max(0,shake-dt);
     damage.visible=burst>0;
     if(burst>0){damage.quaternion.copy(camera.quaternion);damage.scale.setScalar((.31-burst)*3.7);damage.material.opacity=burst*3}
     rumble=max(0,rumble-dt);
@@ -248,6 +320,7 @@ function encounter(){
     let held=min(freeze,dt);freeze-=held;
     return dt-held*.92
   }
-  return {clock,get tracking(){return tracking?locked:null},populate(){world=ecology(guards,takeHit,hit)},tick,steer,cancel,pause,mapMode,foes:guards,
-    get zoom(){return view},get active(){return paused||down>0},get dashing(){return dash>0}}
+  return {clock,get wideHand(){return !!attack?.move.giant},get cinematic(){return attack?.special?attack.foe:null},get tracking(){return tracking?locked:null},populate(){world=ecology(guards,takeHit,hit)},tick,steer,cancel,pause,mapMode,foes:guards,
+    pull,get pulling(){return !!attack?.move.sling&&attack.t<attack.length*.51},
+    get zoom(){return view+(jet?4:0)+(attack?.move.giant?7:0)},get active(){return paused||down>0},get dashing(){return dash>0}}
 }

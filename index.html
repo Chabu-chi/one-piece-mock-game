@@ -60,6 +60,9 @@ kbd{display:inline-block;font:900 12px system-ui;background:ivory;color:#282130;
 #combo small{display:block;color:#ffe5ac;text-transform:uppercase;background:#251d28ed;padding:4px 9px;border-right:4px solid #ff653e;font-size:12px}
 .hitText{position:absolute;transform:translate(-50%,-50%) rotate(-9deg);font:italic 1000 34px Arial;color:white;-webkit-text-stroke:1px #542c18;text-shadow:2px 3px #23121d}
 .hitText.critical{font-size:49px;color:#ffcc2e}
+#actions .jet:disabled{opacity:1;background:#aa1d34;color:white;border-color:#ffb59b}
+#actions .jet small{color:#fff}
+@media(max-width:970px){#actions button{min-width:0;padding:5px 8px;font-size:13px}#actions{max-width:95vw;flex-wrap:wrap;justify-content:center}}
 </style>
 <div id="hud">
 <div id="stats"><svg id="portrait" viewBox="0 0 100 100">
@@ -76,6 +79,9 @@ kbd{display:inline-block;font:900 12px system-ui;background:ivory;color:#282130;
 <button><kbd>2</kbd> Barrage<br><small>Q · −40 TP</small></button>
 <button><kbd>3</kbd> Guard<br><small>Hold C / RMB</small></button>
 <button><kbd>4</kbd> Dodge<br><small>X · Ready</small></button>
+<button><kbd>G</kbd> Gear 2<br><small>Jet speed</small></button>
+<button><kbd>T</kbd> Gear 3<br><small>Giant fist</small></button>
+<button><kbd>Z</kbd> Sling<br><small>Pull &amp; hit</small></button>
 </div>
 <div id="help"><span>WASD Move</span><span>Shift Sprint</span><span>Space Jump</span><span id="climb">R Climb</span><span id="hook">F Swing</span><span id="lockMode">L Lock on</span><span>Tab Target</span><span>B Grove</span><span>H Harbor</span><span>P Pause</span><span>V Map</span></div></div><div id="flash"></div>
-</div><script src="three.min.js"></script><script src="character.js"></script><script src="follow.js"></script><script src="models.js"></script><script src="scenery.js"></script><script src="harbor.js"></script><script src="anatomy.js"></script><script src="wildlife.js"></script><script src="motion.js"></script><script src="dinosaurs.js"></script><script src="ecology.js"></script><script src="combat.js"></script><script src="battle.js"></script><script src="island.js"></script></html>
+</div><script src="three.min.js"></script><script src="character.js"></script><script src="follow.js"></script><script src="models.js"></script><script src="scenery.js"></script><script src="harbor.js"></script><script src="anatomy.js"></script><script src="wildlife.js"></script><script src="motion.js"></script><script src="dinosaurs.js"></script><script src="ecology.js"></script><script src="combat.js"></script><script src="gears.js"></script><script src="battle.js"></script><script src="island.js"></script></html>

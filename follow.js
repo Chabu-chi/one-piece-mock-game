@@ -33,7 +33,7 @@ function chaseCamera(){
   const wrap=a=>atan2(sin(a),cos(a));
   const locked=()=>document.pointerLockElement===canvas;
   function clear(){
-    mouseTime=-10;heading=look=yaw;tilt=pitch;active=false;held=mouseMode=false;origin.copy(p);origin.y+=1.23;
+    mouseTime=-10;heading=look=yaw;tilt=pitch;active=false;arc=0;held=mouseMode=false;origin.copy(p);origin.y+=1.23;
     if(locked())document.exitPointerLock()
   }
   canvas.onpointerdown=e=>{
@@ -56,7 +56,7 @@ function chaseCamera(){
   document.addEventListener('mousemove',e=>{if(mouseMode||locked()||held)rotate(e.movementX,e.movementY)});
   canvas.onpointermove=e=>{if(e.pointerType!=='mouse'&&held)rotate(e.movementX,e.movementY)};
   canvas.onwheel=e=>{if(!battle.active)zoom=clamp(zoom+e.deltaY*.006,2.15,10)};
-  let combatMix=0,focusLift=0;
+  let combatMix=0,focusLift=0,arc=0,arcYaw=0,sideView=1;
   function direction(dt,x,z){
     const foe=battle.tracking;
     combatMix+=((foe?1:0)-combatMix)*(1-exp(-dt*7));
@@ -84,12 +84,20 @@ function chaseCamera(){
     return new V(x*cos(heading)+z*sin(heading),0,z*cos(heading)-x*sin(heading)).normalize()
   }
   function follow(dt,fast,air,hang){
-    const s=sin(yaw),c=cos(yaw);
+    const subject=battle.cinematic;
+    arc+=((subject?1:0)-arc)*(1-exp(-dt*(subject?8:4.7)));
+    if(subject){
+      const q=subject.root.position,angle=atan2(p.x-q.x,p.z-q.z);
+      sideView=battle.wideHand?-1:1;
+      arcYaw=angle+sideView*clamp(1.08-p.distanceTo(q)*.04,.57,.97)
+    }
+    const orbit=yaw+wrap(arcYaw-yaw)*arc,s=sin(orbit),c=cos(orbit);
     let target=p.clone().addScaledVector(velocity,.064);target.y+=1.225+hang*.29+combatMix*focusLift;
     if(target.distanceToSquared(origin)>100)origin.copy(target);
     origin.x+=(target.x-origin.x)*(1-exp(-dt*15));origin.z+=(target.z-origin.z)*(1-exp(-dt*15));
     origin.y+=(target.y-origin.y)*(1-exp(-dt*(air>.25?10:7)));
     let angle=pitch+air*max(0,.135-pitch),wanted=zoom+fast*.81+hang*1.25+combatMix*(.6+max(0,focusLift)*1.48);
+    wanted+=arc*1.46;
     let axis=new V(s*cos(angle),sin(angle),c*cos(angle));
     let offset=(.62+combatMix*.63)*min(1,camera.aspect*.78)*(1-.65*hang);
     let focus=origin.clone().add(new V(c*offset,0,-s*offset));
@@ -101,7 +109,8 @@ function chaseCamera(){
     reach=min(wanted,reach+(wanted-reach)*(1-exp(-dt*7)));
     camera.position.copy(focus).addScaledVector(axis,reach);
     camera.position.y=max(camera.position.y,height(camera.position.x,camera.position.z)+.31);
-    focus.x-=c*.84*combatMix;focus.z+=s*.84*combatMix;
+    const lead=.84*combatMix-arc*(sideView===1?1.88:.12);
+    focus.x-=c*lead;focus.z+=s*lead;
     focus.y+=.47*combatMix;
     camera.lookAt(focus)
   }

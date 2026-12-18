@@ -21,6 +21,9 @@ Open [localhost:8000](http://127.0.0.1:8000) in a desktop browser with WebGL. Cl
 | Right click / X | Guard / dodge |
 | L / middle click | Toggle target lock |
 | Tab / P | Change target / pause |
+| G / T | Gear 2 / Gear 3 |
+| Space + left click | Sky Hammer |
+| Z / F + left click | Slingshot Smash / swing into a strike |
 
 ## Tech stack
 
